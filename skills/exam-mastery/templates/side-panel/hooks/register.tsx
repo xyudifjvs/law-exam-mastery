@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Chunk, Loaded, Tracker } from '../types'
-import { buildSvg } from './dashboard.ts'
+import { bestStreak, buildSvg, latestCheck, streak, streakSvg } from './dashboard.ts'
 
 const PANE = '__PLUGIN__-pane'
 const TITLE = '__COURSE__ mastery'
@@ -52,6 +52,40 @@ function ago(iso: string | null | undefined, now: number): string {
   return `${Math.floor(h / 24)}d ago`
 }
 
+// Effects for each graded answer. lastSeen is the newest answer already announced; null until
+// the first read, so opening the panel never replays an old answer.
+let lastSeen: string | null = null
+let studyFolder = false
+
+async function announce($: any, t: Tracker): Promise<void> {
+  const latest = latestCheck(t)
+  const key = latest ? `${latest.chunk.id}|${latest.check.date}|${latest.check.result}` : ''
+  if (lastSeen === null || !latest) {
+    lastSeen = key
+    return
+  }
+  if (key === lastSeen) return
+  lastSeen = key
+  const r = latest.check.result
+  const s = streak(t)
+  if (r === 'pass') {
+    if (s >= 10 && s % 5 === 0) {
+      // 10 in a row, then every 5 after: the big one.
+      $.ui.toast(`🔥 ${s} IN A ROW 🔥`, { timeoutMs: 5000 })
+      void $.audio.play({ asset: 'sounds/fanfare.wav' }).catch(() => {})
+    } else {
+      $.ui.toast('✓ Correct', { timeoutMs: 2500 })
+      void $.audio.play({ asset: 'sounds/correct.wav' }).catch(() => {})
+    }
+  } else if (r === 'miss') {
+    $.ui.toast(`✗ Missed  ·  ${latest.chunk.name}`, { timeoutMs: 3000 })
+    void $.audio.play({ asset: 'sounds/miss.wav' }).catch(() => {})
+  } else {
+    $.ui.toast(`◐ Partly right  ·  ${latest.chunk.name}`, { timeoutMs: 3000 })
+    void $.audio.play({ asset: 'sounds/partial.wav' }).catch(() => {})
+  }
+}
+
 async function refresh($: any, force = false): Promise<void> {
   try {
     const st = await $.fs.stat(FILE)
@@ -61,6 +95,7 @@ async function refresh($: any, force = false): Promise<void> {
     const data = JSON.parse(text) as Tracker
     const readAt = await $.clock.now()
     await update($, loaded, () => ({ data, error: null, mtime: st.mtimeMs, readAt }))
+    await announce($, data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     await update($, loaded, prev => ({ ...prev, error: msg }))
@@ -77,9 +112,35 @@ export const register: Register = on => {
     $.clock.every(2000, () => {
       void refresh($)
     })
-    if (e.cwd.replace(/\\/g, '/').includes('__CWD_MATCH__')) void $.ui.open({ id: PANE, title: TITLE })
+    studyFolder = e.cwd.replace(/\\/g, '/').includes('__CWD_MATCH__')
+    if (studyFolder) void $.ui.open({ id: PANE, title: TITLE })
 
     return next(e)
+  })
+
+  // Claude Code's guessed next reply would give drill answers away: hide it in study sessions.
+  on('prompt.suggest', ($, e, next) =>
+    studyFolder && e.origin.kind === 'suggestion' ? { isShown: false } : next(e),
+  )
+
+  // Streak counter above the prompt box: one quiet line, until 10 in a row.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (!studyFolder || e.props.hasSurvey) return next(e)
+    const t = (await read($, loaded)).data
+    if (!t) return next(e)
+    const s = streak(t)
+    const best = bestStreak(t)
+    if (s === 0 && best === 0) return next(e)
+    if (s >= 10 && e.surface !== 'terminal') {
+      const { Svg } = $.ui.resolve(e)
+      return <Svg source={streakSvg(s, best)} alt={`${s} in a row, best ${best}`} />
+    }
+    const { Text } = $.ui.resolve(e)
+    return (
+      <Text dimColor>
+        {s >= 10 ? '🔥 ' : ''}streak <Text bold>{s}</Text>  ·  best {best}
+      </Text>
+    )
   })
 
   on('command.run', { command: '__COMMAND__' }, async $ => {

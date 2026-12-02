@@ -1,6 +1,6 @@
 // Pure SVG builder for the exam mastery pane. No engine calls, so it can
 // be previewed outside Claude Code with `node --experimental-strip-types`.
-import type { Chunk, Tracker } from '../types/index.d.ts'
+import type { Check, Chunk, Tracker } from '../types/index.d.ts'
 
 const W = 400
 const PAD = 14
@@ -41,6 +41,90 @@ function ago(iso: string | null | undefined, now: number): string {
   return `${Math.floor(h / 24)}d ago`
 }
 
+export function latestCheck(t: Tracker): { chunk: Chunk; check: Check } | null {
+  let best: { chunk: Chunk; check: Check } | null = null
+  let bestAt = -Infinity
+  for (const u of t.units) for (const chunk of u.chunks) for (const check of chunk.checks) {
+    const at = Date.parse(check.date)
+    if (Number.isFinite(at) && at >= bestAt) {
+      bestAt = at
+      best = { chunk, check }
+    }
+  }
+  return best
+}
+
+// Consecutive passes, newest first, across every chunk.
+export function streak(t: Tracker): number {
+  const all = t.units
+    .flatMap(u => u.chunks.flatMap(c => c.checks))
+    .filter(c => Number.isFinite(Date.parse(c.date)))
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+  let n = 0
+  for (const c of all) {
+    if (c.result !== 'pass') break
+    n++
+  }
+  return n
+}
+
+// Longest run of passes in the whole history.
+export function bestStreak(t: Tracker): number {
+  const all = t.units
+    .flatMap(u => u.chunks.flatMap(c => c.checks))
+    .filter(c => Number.isFinite(Date.parse(c.date)))
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+  let best = 0
+  let run = 0
+  for (const c of all) {
+    run = c.result === 'pass' ? run + 1 : 0
+    best = Math.max(best, run)
+  }
+  return best
+}
+
+// The 10-in-a-row banner for the band above the prompt: confetti burst, shake, rainbow text.
+export function streakSvg(s: number, best: number): string {
+  const BW = 600
+  const BH = 46
+  let seed = s * 9301 + 49297
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280
+    return seed / 233280
+  }
+  const colors = ['#ff4d4d', '#ffb020', '#ffe14d', '#3ddc84', '#3b82f6', '#a855f7', '#ff5fb2']
+  const bits: string[] = []
+  for (let i = 0; i < 46; i++) {
+    const x = (rnd() * BW).toFixed(0)
+    const w = (3 + rnd() * 4).toFixed(1)
+    const h = (6 + rnd() * 6).toFixed(1)
+    const dur = (1.3 + rnd() * 1.4).toFixed(2)
+    const delay = (rnd() * 0.7).toFixed(2)
+    const spin = rnd() > 0.5 ? 1 : -1
+    bits.push(`<rect x="${x}" y="-14" width="${w}" height="${h}" rx="1" fill="${colors[i % colors.length]}" class="cf" style="animation-duration:${dur}s;animation-delay:${delay}s;--r:${spin * (200 + Math.round(rnd() * 400))}deg"/>`)
+  }
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}">` +
+    `<style>` +
+    `text{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif}` +
+    `.cf{opacity:0;animation-name:fall;animation-timing-function:cubic-bezier(.3,.6,.6,1);animation-fill-mode:forwards;transform-box:fill-box;transform-origin:center}` +
+    `@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translateY(${BH + 20}px) rotate(var(--r))}}` +
+    `.shake{animation:shake .6s ease-in-out 1}` +
+    `@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px) rotate(-1deg)}40%{transform:translateX(6px) rotate(1deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}` +
+    `.pulse{animation:pulse 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}` +
+    `@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}` +
+    `.rb{animation:hue 2.4s linear infinite}@keyframes hue{to{filter:hue-rotate(360deg)}}` +
+    `.sub{fill:#9aa1ab;font-size:12px}` +
+    `</style>` +
+    `<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".35" stop-color="#ffb020"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>` +
+    `<rect x="1" y="1" width="${BW - 2}" height="${BH - 2}" rx="12" fill="none" stroke="url(#g)" stroke-width="2" class="rb"/>` +
+    `<g class="shake"><g class="rb"><text x="${BW / 2}" y="31" text-anchor="middle" font-size="22" font-weight="800" fill="url(#g)" class="pulse">🔥 ${s} IN A ROW 🔥</text></g></g>` +
+    `<text x="${BW - 16}" y="29" text-anchor="end" class="sub">best ${best}</text>` +
+    bits.join('') +
+    `</svg>`
+  )
+}
+
 const LEVEL_WORD = ['not started', 'recognize', 'rule w/ hints', 'rule cold', 'applies', 'exam-ready']
 
 function arc(cx: number, cy: number, r: number, frac: number): string {
@@ -67,6 +151,11 @@ text{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .t-xl{font-size:26px;font-weight:700}.t-lg{font-size:15px;font-weight:650}.t-md{font-size:12.5px}
 .t-sm{font-size:11px}.t-xs{font-size:10px}.b{font-weight:650}
 .row:hover .rowbg{opacity:1}.rowbg{opacity:0}
+.flash{animation:flash 1.1s ease-out forwards}@keyframes flash{0%{opacity:.32}100%{opacity:0}}
+.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.pop{transform-box:fill-box;transform-origin:center}
+.okbg{fill:#e6f4ea}.badbg{fill:#fdecea}.midbg{fill:#fdf3dc}
+@media (prefers-color-scheme: dark){.okbg{fill:#1d3325}.badbg{fill:#3a2222}.midbg{fill:#3a3120}}
 `
 
 export function buildSvg(t: Tracker, now: number): { svg: string; alt: string; width: number; height: number } {
@@ -97,6 +186,25 @@ export function buildSvg(t: Tracker, now: number): { svg: string; alt: string; w
   parts.push(`<text x="${tx}" y="${y + 74}" class="mute t-sm">${esc(cd.small)}</text>`)
   parts.push(`<text x="${tx}" y="${y + 97}" class="t-sm"><tspan class="good b">${ready}</tspan><tspan class="mute"> of ${chunks.length} exam-ready</tspan><tspan class="ink b" dx="12">${started}</tspan><tspan class="mute"> started</tspan></text>`)
   y += hH + 10
+
+  // Last graded answer: a result pill, popped in and flashing the panel when it is fresh.
+  const latest = latestCheck(t)
+  let flash = ''
+  if (latest) {
+    const r = latest.check.result
+    const fresh = now - Date.parse(latest.check.date) < 30_000
+    const cls = r === 'pass' ? 'good' : r === 'miss' ? 'bad' : 'warn'
+    const bg = r === 'pass' ? 'okbg' : r === 'miss' ? 'badbg' : 'midbg'
+    const word = r === 'pass' ? '✓ Correct' : r === 'miss' ? '✗ Missed' : '◐ Partly right'
+    const extra = cut(latest.check.note ?? '', 34)
+    parts.push(`<g class="${fresh ? 'pop' : ''}">`)
+    parts.push(`<rect class="${bg}" x="${PAD}" y="${y}" width="${W - 2 * PAD}" height="34" rx="10"/>`)
+    parts.push(`<text x="${PAD + 14}" y="${y + 22}" class="t-md"><tspan class="${cls} b">${word}</tspan><tspan class="mute" dx="8">${esc(cut(latest.chunk.name, 26))}</tspan></text>`)
+    if (extra) parts.push(`<text x="${W - PAD - 12}" y="${y + 22}" text-anchor="end" class="mute t-sm">${esc(extra)}</text>`)
+    parts.push(`</g>`)
+    if (fresh) flash = `<rect class="${cls} flash" x="0" y="0" width="${W}" height="100%"/>`
+    y += 34 + 10
+  }
 
   // Now studying.
   if (focus) {
@@ -217,6 +325,7 @@ export function buildSvg(t: Tracker, now: number): { svg: string; alt: string; w
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${y}">` +
     `<style>${STYLE}</style>` +
     parts.join('') +
+    flash +
     `</svg>`
 
   const alt = `${t.course} mastery ${pct}%, ${ready} of ${chunks.length} chunks exam-ready, ${cd.big} ${cd.small}.`
