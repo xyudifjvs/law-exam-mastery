@@ -77,7 +77,7 @@ export const register: Register = on => {
     $.clock.every(2000, () => {
       void refresh($)
     })
-    if (e.cwd.includes('__CWD_MATCH__')) void $.ui.open({ id: PANE, title: TITLE })
+    if (e.cwd.replace(/\\/g, '/').includes('__CWD_MATCH__')) void $.ui.open({ id: PANE, title: TITLE })
 
     return next(e)
   })

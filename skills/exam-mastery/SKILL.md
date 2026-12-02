@@ -82,7 +82,11 @@ anything you couldn't find (no keys, no scope slide) and what you'll do instead.
 Read all of it before writing anything. Save extracted text, one `.txt` per document with
 `=== pN` page markers, in a scratch folder: every later step searches it.
 
-- **Word files:** on macOS `textutil -convert txt -stdout <file>`; elsewhere read them directly.
+- **Word files (.docx):** `python3 tools/docx2txt.py <files...> --out <scratch folder>` on any
+  computer (on Windows the command is `py` instead of `python3`). It keeps tables, bullets and
+  footnotes. On macOS `textutil -convert txt -stdout <file>` also works and reads old .doc files;
+  elsewhere, ask the student to re-save a .doc as .docx or PDF. No Python? Read the files with
+  your own file tools if they can, or ask the student to save them as PDF.
 - **PDFs, typed:** your file-reading tool works. On macOS, `tools/pdftext.swift` prints the
   embedded text with page markers.
 - **PDFs with handwriting or scanned pages:** text extraction misses the handwriting, and the
@@ -94,9 +98,11 @@ Read all of it before writing anything. Save extracted text, one `.txt` per docu
     <pdf> <prefix> <width> <pages...>` renders pages as JPEGs; `tile <pdf> <prefix> <first>
     <last>` makes 2x2 contact sheets (a quarter of the cost to look at); `feat <pdf>` scores
     each page for ink and colour, which helps find the pages the student wrote on.
-  - Elsewhere, read the PDF pages as images with your file-reading tool, 20 pages at a time, and
-    write down what each page says, handwriting included. Slower and costlier, so start with the
-    decks the scope covers.
+  - On Windows and Linux, read the PDF pages as images with your file-reading tool, 20 pages at a
+    time, and write down what each page says, handwriting included, as `=== pN` blocks in the
+    `.txt` file. Slower and costlier, so tell the student that up front and start with the decks
+    the scope covers; offer to skip decks with no handwriting, whose embedded text your
+    file-reading tool already gets.
 
 ## Step 3: question style
 
@@ -136,8 +142,9 @@ Build `RULE-ID-DRILL.md` from the scope list, not the rule book:
   Round 3: a one-line fact to the rule it triggers. Round 4: confusable pairs and how to tell them
   apart. For case-heavy courses, cases and their holdings work the same way.
 - **Verify every item.** Write an items file (one line per item: `Name | regex | regex ...`) and
-  run `python3 tools/coverage.py <text folder> <items file>`. It lists where each item appears and
-  which items were never found. Cut those (or ask the student), add taught items you missed, and
+  run `python3 tools/coverage.py <text folder> <items file>` (`py` on Windows). It lists where each
+  item appears and which items were never found. Without Python, search the text folder with your
+  own search tool, item by item, and keep the same record. Cut those (or ask the student), add taught items you missed, and
   fill a "Taught" column (deck and page) so the student can check the drill without trusting you.
 - Put the true count, in the student's units, at the top of the drill.
 - Include the drill's run rules: one item per message, mixed order; pass = names the subject;
@@ -160,9 +167,11 @@ a mastery ring and countdown, unit cards with level pips, a watch list and the a
 - **Install it for this course only:** `bash tools/new-panel.sh "<Mastery folder>" "<Course>"
   <command> "<folder text>"`, e.g. `... "Con Law" conlaw "/Con Law"`. It copies
   `templates/side-panel` into `<Mastery>/.claude/skills/<command>-tracker` and fills the blanks.
-  On Windows, do the same by hand: copy the folder and replace `__PLUGIN__`, `__COURSE__`,
-  `__COMMAND__`, `__CWD_MATCH__` and `__TRACKER_PATH__` (forward slashes) in
-  `.claude-plugin/plugin.json`, `hooks/register.tsx` and `types/index.d.ts`.
+  On Windows run the PowerShell version instead: `powershell -ExecutionPolicy Bypass -File
+  tools\new-panel.ps1 -MasteryFolder "<Mastery folder>" -Course "<Course>" -Command <command>
+  -FolderText "/<course folder name>"`. If neither script runs, do it by hand: copy the folder and
+  replace `__PLUGIN__`, `__COURSE__`, `__COMMAND__`, `__CWD_MATCH__` and `__TRACKER_PATH__`
+  (forward slashes) in `.claude-plugin/plugin.json`, `hooks/register.tsx` and `types/index.d.ts`.
 - **Tell the student the one manual step:** open a new Claude Code session with the `Mastery`
   folder as its folder, accept "trust this folder" if asked, and type `/reload-plugins` if the
   panel doesn't appear. Claude can't accept the trust prompt for them. After that, `/<command>`

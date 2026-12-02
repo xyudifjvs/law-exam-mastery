@@ -25,6 +25,23 @@ You tell Claude which course you're studying for, and it interviews you, reads y
   Linux, Claude reads the pages as images instead, which is slower and uses more of your plan.
 - **Optional:** Codex or another AI app, if you want to study there too.
 
+### On Windows
+
+Everything works on Windows: the interview, the drills, the tutor, the tracker and the side panel.
+A few things differ:
+
+- **Reading handwritten notes is slower.** The fast note reader uses Apple's text recognition,
+  which only exists on Macs. On Windows, Claude looks at each page as an image. That's slower and
+  uses more of your plan, so it starts with the decks your exam covers and can skip decks that have
+  no handwriting.
+- **Install Python if you can** (python.org, or the Microsoft Store). Two helpers use it: one
+  reads Word files, and one checks every drill item against your notes. Without it, Claude does the
+  same jobs with its own tools, more slowly.
+- **Old .doc files** (Word 97-2003): open them in Word and save them as .docx or PDF.
+- **The side panel** installs with a PowerShell script that Claude runs for you. If Windows asks
+  whether to allow it, or Claude Code asks permission to run it, that's the script. Nobody has tested it on a Windows computer yet. If it
+  fails, Claude can set the panel up by hand.
+
 ## Install
 
 In Claude Code, type:
