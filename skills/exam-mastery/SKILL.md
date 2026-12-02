@@ -149,7 +149,9 @@ Build `RULE-ID-DRILL.md` from the scope list, not the rule book:
 - Put the true count, in the student's units, at the top of the drill.
 - Include the drill's run rules: one item per message, mixed order; pass = names the subject;
   a miss gets the answer in one line and comes back within 5 questions; log each item in the
-  tracker as mode "id"; a chunk reaches level 1 when every rule in it has passed twice.
+  tracker as mode "id"; a chunk reaches level 1 when every rule in it has passed twice. While a
+  question is open it sits in the tracker's `current` field, and every drill turn writes the tracker
+  (TUTOR.md, "Every turn of a drill"); the side panel's guard enforces it.
 
 ## Step 8: the tutor files
 

@@ -72,6 +72,22 @@ Then switch chunks. Every few questions, fold in a surprise re-test of an earlie
 - `what should I study`: pick from the lowest levels and the watch list, weighted toward
   {{ESSAY_HEAVY_UNITS}}.
 
+## Every turn of a drill writes tracker.json (enforced)
+
+While a question is open, `tracker.json` holds it as
+`"current": {"item": "<what was asked>", "chunk": "<chunk id>", "askedAt": "<ISO>", "hints": 0}`.
+Every turn while it is open must write the file. A side-panel guard checks this: a turn that
+ends without writing it is sent back once, with the reason.
+
+- **The student answers:** grade it and log the check (rules below). Right only after a hint or a
+  narrower question counts as `"partial"`, not `"pass"`, and it resets the streak. Then set
+  `current` to the next question, or to `null` if the drill is stopping.
+- **You give a hint or ask a narrower question** (they are thinking out loud, asked something
+  back, or got part of it): add 1 to `current.hints`. A message that only thinks aloud is not
+  yet an answer, so don't log a check for it.
+- **The student pauses the drill** (asks for something else): set `current` to `null`, and ask the
+  open question again when the drill resumes.
+
 ## Updating tracker.json (during the session, not only at the end)
 
 After **each graded answer**:

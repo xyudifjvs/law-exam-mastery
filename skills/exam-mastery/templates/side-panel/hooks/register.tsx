@@ -149,6 +149,47 @@ export const register: Register = on => {
     return <Svg source={streakDotsSvg(s, best, fresh)} alt={`Streak ${s} of 10, best ${best}`} width={DOTS_W} height={DOTS_H} />
   })
 
+  // Drill guard. While a drill question is open (tracker.json "current"), every turn must write
+  // tracker.json: a graded answer, a hint, or closing the drill. If a turn tries to end without
+  // writing it, Claude is sent back once with the reason; a second miss shows a warning instead.
+  let turnStartMtime = 0
+  on('turn.start', async ($, e, next) => {
+    if (studyFolder && e.agentId === undefined) {
+      try {
+        turnStartMtime = (await $.fs.stat(FILE)).mtimeMs
+      } catch {
+        turnStartMtime = 0
+      }
+    }
+    return next(e)
+  })
+
+  on('classic.Stop', async ($, e, next) => {
+    if (!studyFolder) return next(e)
+    try {
+      const st = await $.fs.stat(FILE)
+      const t = JSON.parse(await $.fs.read(FILE)) as Tracker
+      if (t.current && st.mtimeMs <= turnStartMtime) {
+        if (e.stop_hook_active) {
+          $.ui.toast('⚠ Nothing was saved to the tracker this turn', { timeoutMs: 6000 })
+          return next(e)
+        }
+        return {
+          block:
+            'Drill guard: a drill question is open (tracker.json "current") but tracker.json was not ' +
+            'written this turn. Before you finish, follow TUTOR.md "Every turn of a drill": if the ' +
+            'student answered, grade it and log the check (right only after a hint = "partial"); if ' +
+            'you gave a hint or asked a narrower question, add 1 to current.hints; if you asked a new ' +
+            'question, set current to it; if the drill is paused or over, set current to null. Read ' +
+            'the file fresh, write it, then end the turn.',
+        }
+      }
+    } catch {
+      // An unreadable tracker never traps the turn.
+    }
+    return next(e)
+  })
+
   on('command.run', { command: '__COMMAND__' }, async $ => {
     await refresh($, true)
     await $.ui.open({ id: PANE, title: TITLE })
