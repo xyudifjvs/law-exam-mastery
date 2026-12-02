@@ -84,28 +84,28 @@ export function bestStreak(t: Tracker): number {
 }
 
 // The quiet streak counter: 10 circles, light green as they fill. The newest one pops in.
-export const DOTS_W = 196
-export const DOTS_H = 16
+export const DOTS_W = 270
+export const DOTS_H = 22
 export function streakDotsSvg(s: number, best: number, fresh: boolean): string {
   const n = Math.max(0, Math.min(10, s))
   const dots: string[] = []
   for (let i = 0; i < 10; i++) {
-    const cx = 7 + i * 13
+    const cx = 9 + i * 18
     const isNew = fresh && i === n - 1
-    if (i < n) dots.push(`<circle cx="${cx}" cy="8" r="4.6" class="on${isNew ? ' pop' : ''}"/>`)
-    else dots.push(`<circle cx="${cx}" cy="8" r="4.1" class="off"/>`)
+    if (i < n) dots.push(`<circle cx="${cx}" cy="11" r="6.4" class="on${isNew ? ' pop' : ''}"/>`)
+    else dots.push(`<circle cx="${cx}" cy="11" r="5.7" class="off"/>`)
   }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${DOTS_W} ${DOTS_H}" width="${DOTS_W}" height="${DOTS_H}">` +
     `<style>` +
-    `.on{fill:#86efac}.off{fill:none;stroke:#9aa1ab;stroke-opacity:.45;stroke-width:1.2}` +
-    `.t{fill:#9aa1ab;font-size:10.5px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}` +
+    `.on{fill:#86efac}.off{fill:none;stroke:#9aa1ab;stroke-opacity:.45;stroke-width:1.5}` +
+    `.t{fill:#9aa1ab;font-size:13px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}` +
     `.pop{transform-box:fill-box;transform-origin:center;animation:pop .55s cubic-bezier(.2,1.8,.4,1)}` +
     `@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}` +
     `@media (prefers-color-scheme: dark){.on{fill:#4ade80}.off{stroke:#6e7681}}` +
     `</style>` +
     dots.join('') +
-    `<text x="${7 + 10 * 13 + 4}" y="11.5" class="t">best ${best}</text>` +
+    `<text x="${9 + 10 * 18 + 2}" y="15.5" class="t">best ${best}</text>` +
     `</svg>`
   )
 }
