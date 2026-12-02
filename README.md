@@ -14,8 +14,7 @@ You tell Claude which course you're studying for, and it interviews you, reads y
   0-5 mastery level for every chunk of the course. Claude Code and Codex both work from the same files.
 - **An optional live side panel** in the Claude Code desktop app. It shows your mastery, a countdown
   to the exam and your weak spots, and it updates as you answer. It appears only in that course's
-  study sessions. Each graded answer gets a sound, a pop-up and a green, red or amber flash. A
-  small streak counter sits above your typing bar, and 10 in a row sets off confetti and a fanfare.
+  study sessions. Each graded answer gets a sound, a pop-up and a green, red or amber flash. Above your typing bar, 10 small circles fill in light green with each correct answer in a row; the tenth sets off confetti and a fanfare.
   In those sessions it also hides Claude Code's suggested next reply, which can give answers away.
 
 ## What you need

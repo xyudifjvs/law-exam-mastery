@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Chunk, Loaded, Tracker } from '../types'
-import { bestStreak, buildSvg, latestCheck, streak, streakSvg } from './dashboard.ts'
+import { DOTS_H, DOTS_W, bestStreak, buildSvg, latestCheck, streak, streakDotsSvg, streakSvg } from './dashboard.ts'
 
 const PANE = '__PLUGIN__-pane'
 const TITLE = '__COURSE__ mastery'
@@ -123,24 +123,30 @@ export const register: Register = on => {
     studyFolder && e.origin.kind === 'suggestion' ? { isShown: false } : next(e),
   )
 
-  // Streak counter above the prompt box: one quiet line, until 10 in a row.
+  // Streak counter above the prompt box: 10 small circles that fill one per correct answer,
+  // then the 10-in-a-row banner.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!studyFolder || e.props.hasSurvey) return next(e)
     const t = (await read($, loaded)).data
     if (!t) return next(e)
     const s = streak(t)
     const best = bestStreak(t)
-    if (s === 0 && best === 0) return next(e)
-    if (s >= 10 && e.surface !== 'terminal') {
-      const { Svg } = $.ui.resolve(e)
-      return <Svg source={streakSvg(s, best)} alt={`${s} in a row, best ${best}`} />
+    if (e.surface === 'terminal') {
+      const { Text } = $.ui.resolve(e)
+      const n = Math.min(s, 10)
+      return (
+        <Text dimColor>
+          <Text color="success">{'●'.repeat(n)}</Text>
+          {'○'.repeat(10 - n)}  {s >= 10 ? `🔥 ${s} in a row` : ''}  best {best}
+        </Text>
+      )
     }
-    const { Text } = $.ui.resolve(e)
-    return (
-      <Text dimColor>
-        {s >= 10 ? '🔥 ' : ''}streak <Text bold>{s}</Text>  ·  best {best}
-      </Text>
-    )
+    const { Svg } = $.ui.resolve(e)
+    if (s >= 10) return <Svg source={streakSvg(s, best)} alt={`${s} in a row, best ${best}`} />
+    const latest = latestCheck(t)
+    const now = await $.clock.now()
+    const fresh = !!latest && latest.check.result === 'pass' && now - Date.parse(latest.check.date) < 30_000
+    return <Svg source={streakDotsSvg(s, best, fresh)} alt={`Streak ${s} of 10, best ${best}`} width={DOTS_W} height={DOTS_H} />
   })
 
   on('command.run', { command: '__COMMAND__' }, async $ => {
