@@ -1,0 +1,38 @@
+{
+  "_readme": "Source of truth for the mastery tracker. Read TUTOR.md before changing it. The Claude Code side panel redraws when this file changes. Keep it valid JSON; update 'updated' on every write.",
+  "course": "Con Law, Prof. Example, Spring 2027",
+  "exam": "2027-05-06T09:00:00-04:00",
+  "examLabel": "Con Law final  ·  Thu May 6, 9 am",
+  "updated": "2027-04-28T12:00:00-04:00",
+  "focus": null,
+  "scale": {
+    "0": "not started",
+    "1": "recognizes the rule",
+    "2": "states the rule with hints",
+    "3": "states the rule cold (2 separate sessions)",
+    "4": "rapid-fire short answers right, incl. a surprise re-test",
+    "5": "handles the professor's trap versions and explains why wrong answers are wrong"
+  },
+  "answerCheck": null,
+  "sessions": [],
+  "units": [
+    {
+      "name": "Unit name as the course groups it",
+      "chunks": [
+        {
+          "id": "short-id",
+          "name": "Short name, about 30 characters",
+          "fullName": "Longer name for the hover and the tutor",
+          "rules": "the rules or doctrines in this chunk",
+          "cite": "short cite shown on the panel row",
+          "class": 1,
+          "level": 0,
+          "lastTested": null,
+          "strengths": [],
+          "weaknesses": [],
+          "checks": []
+        }
+      ]
+    }
+  ]
+}

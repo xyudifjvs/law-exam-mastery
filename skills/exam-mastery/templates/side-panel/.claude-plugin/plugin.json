@@ -1,0 +1,1 @@
+{ "name": "__PLUGIN__", "version": "0.1.0", "description": "Side panel showing __COURSE__ exam mastery per chunk, redrawn live from tracker.json", "types": "./types/index.d.ts" }

@@ -1,0 +1,5 @@
+{
+  "name": "law-exam-mastery",
+  "owner": { "name": "xyudifjvs" },
+  "plugins": [{ "name": "law-exam-mastery", "source": "./" }]
+}

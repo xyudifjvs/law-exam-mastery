@@ -1,0 +1,5 @@
+{
+  "name": "law-exam-mastery",
+  "version": "0.1.0",
+  "description": "Builds a law-school final-exam study system from your own course notes: onboarding, rule-ID drill checked against your notes, rule statements, professor's question style, Socratic tutor with mastery tracking, and an optional live side panel."
+}
