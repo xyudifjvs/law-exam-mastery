@@ -152,9 +152,12 @@ export const register: Register = on => {
   // Drill guard. While a drill question is open (tracker.json "current"), every turn must write
   // tracker.json: a graded answer, a hint, or closing the drill. If a turn tries to end without
   // writing it, Claude is sent back once with the reason; a second miss shows a warning instead.
+  // Only turns started by the student's own typed message are checked, not app notices.
   let turnStartMtime = 0
+  let guardThisTurn = false
   on('turn.start', async ($, e, next) => {
-    if (studyFolder && e.agentId === undefined) {
+    guardThisTurn = studyFolder && e.agentId === undefined && e.text.trim() !== ''
+    if (guardThisTurn) {
       try {
         turnStartMtime = (await $.fs.stat(FILE)).mtimeMs
       } catch {
@@ -165,7 +168,7 @@ export const register: Register = on => {
   })
 
   on('classic.Stop', async ($, e, next) => {
-    if (!studyFolder) return next(e)
+    if (!studyFolder || !guardThisTurn) return next(e)
     try {
       const st = await $.fs.stat(FILE)
       const t = JSON.parse(await $.fs.read(FILE)) as Tracker
